@@ -19,6 +19,14 @@ python app.py
 
 Open `http://127.0.0.1:5000`.
 
+## Production
+
+```bash
+gunicorn app:app
+```
+
+Set `SECRET_KEY` to a strong random environment value and keep `DEMO_MODE=true` for a public college demonstration.
+
 ## Safety
 
 Only assess systems and code you own or are explicitly authorized to test. Website assessments reject private, loopback, reserved, and localhost targets. Network scans are restricted to private or loopback IPv4 targets.
