@@ -438,6 +438,42 @@ body {
   background: linear-gradient(90deg, #fff1f2, #ffffff);
 }
 
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.login-card {
+  width: min(430px, 100%);
+  padding: 28px;
+  border: 1px solid rgba(91, 124, 250, 0.16);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 24px 70px rgba(53, 68, 110, 0.18);
+}
+
+.login-brand { margin-bottom: 20px; }
+.login-brand strong { color: var(--ink); }
+.login-brand small { color: var(--muted); }
+.login-card h1 { margin: 12px 0 4px; }
+.login-card > p { color: var(--muted); }
+.login-form { max-width: none; padding: 0; border: 0; box-shadow: none; }
+.login-form label { margin-top: 12px; }
+.login-form input { width: 100%; }
+
+.logout-button {
+  margin-left: 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: #fff;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: .72rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .status-light {
     animation: colorPulse 2.4s ease-in-out infinite;

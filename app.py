@@ -1,9 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import os
+import secrets
 
 import requests
-from flask import Flask, flash, redirect, render_template, send_file, url_for, request
+from flask import Flask, flash, redirect, render_template, send_file, url_for, request, session
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 import database
 from code_analyzer import analyze_source_zip
@@ -13,12 +16,58 @@ from website_scanner import analyze_website
 
 BASE_DIR = Path(__file__).resolve().parent
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "replace-this-secret-key-for-local-use")
+app.secret_key = os.environ.get("SECRET_KEY", secrets.token_hex(32))
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 app.config["DEMO_MODE"] = os.environ.get("DEMO_MODE", "true").lower() == "true"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("RENDER", "") != ""
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
+
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=["60 per hour"],
+    storage_uri=os.environ.get("RATELIMIT_STORAGE_URI"),
+)
+
+
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "demo")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "demo" if app.config["DEMO_MODE"] else "")
+
+
+@app.context_processor
+def security_template_context():
+    return {"csrf_token": csrf_token()}
+
+
+def csrf_token():
+    token = session.get("csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["csrf_token"] = token
+    return token
+
+
+def require_authentication():
+    return session.get("authenticated") is True
+
+
+@app.before_request
+def protect_application():
+    if request.endpoint in {"login", "static"}:
+        return None
+    if not require_authentication():
+        return redirect(url_for("login"))
+    if request.method == "POST":
+        submitted = request.form.get("csrf_token")
+        if not submitted or not secrets.compare_digest(submitted, session.get("csrf_token", "")):
+            flash("The form security token is invalid. Reload the page and try again.", "error")
+            return redirect(url_for("index"))
 
 
 @app.route("/", methods=["GET", "POST"])
+@limiter.limit("10 per minute")
 def index():
     database.init_db()
     website_result = None
@@ -50,6 +99,7 @@ def index():
 
 
 @app.route("/scan", methods=["POST"])
+@limiter.limit("5 per minute")
 def scan():
     if app.config["DEMO_MODE"]:
         flash("Network scanning is disabled in the public college demonstration. Only authorized private deployments may enable it.", "error")
@@ -109,6 +159,38 @@ def pdf_report(scan_id):
         return "Scan not found", 404
     path = generate_pdf_report(scan_record)
     return send_file(path, as_attachment=True)
+
+
+@app.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute")
+def login():
+    if require_authentication():
+        return redirect(url_for("index"))
+    if request.method == "POST":
+        submitted = request.form.get("csrf_token")
+        if not submitted or not secrets.compare_digest(submitted, session.get("csrf_token", "")):
+            flash("The form security token is invalid. Reload the page and try again.", "error")
+            return render_template("login.html", csrf_token=csrf_token()), 403
+        if not ADMIN_PASSWORD:
+            flash("Administrator credentials are not configured.", "error")
+        elif (request.form.get("username", "") == ADMIN_USERNAME and
+              secrets.compare_digest(request.form.get("password", ""), ADMIN_PASSWORD)):
+            session.clear()
+            session["authenticated"] = True
+            session.permanent = True
+            csrf_token()
+            return redirect(url_for("index"))
+        else:
+            flash("Invalid username or password.", "error")
+    return render_template("login.html", csrf_token=csrf_token())
+
+
+@app.route("/logout", methods=["POST"])
+@limiter.limit("10 per minute")
+def logout():
+    session.clear()
+    flash("You have been signed out.", "success")
+    return redirect(url_for("login"))
 
 
 if __name__ == "__main__":

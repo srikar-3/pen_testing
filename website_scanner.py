@@ -1,4 +1,5 @@
 import ipaddress
+import os
 import socket
 from urllib.parse import urljoin, urlparse
 
@@ -10,6 +11,12 @@ REDIRECT_CODES = {301, 302, 303, 307, 308}
 
 
 def _validate_public_host(host):
+    allowlist_text = os.environ.get("ALLOWED_ASSESSMENT_HOSTS", "")
+    if allowlist_text:
+        allowed_hosts = {item.strip().lower().removesuffix(".") for item in allowlist_text.split(",") if item.strip()}
+        normalized_host = host.lower().removesuffix(".")
+        if normalized_host not in allowed_hosts:
+            raise ValueError("The requested website is not in the approved assessment host allowlist.")
     try:
         ip = ipaddress.ip_address(host)
         addresses = [ip]
@@ -21,8 +28,8 @@ def _validate_public_host(host):
             raise ValueError("The domain could not be resolved.")
     if not addresses:
         raise ValueError("The domain did not resolve to an IP address.")
-    if any(not addr.is_global for addr in addresses):
-        raise ValueError("Public website mode cannot access localhost, private, loopback or reserved addresses.")
+    if any(not addr.is_global or addr.is_loopback or addr.is_link_local or addr.is_private or addr.is_reserved for addr in addresses):
+        raise ValueError("Public website mode cannot access localhost, private, link-local, cloud-metadata or reserved addresses.")
 
 
 def normalize_url(value):

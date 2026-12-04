@@ -38,7 +38,7 @@
         <p class="eyebrow">Security operations console</p>
         <h1>Assessment Dashboard</h1>
       </div>
-      <div class="topbar-status"><span class="status-light"></span><span>Local environment</span></div>
+      <div class="topbar-status"><span class="status-light"></span><span>Local environment</span><form method="post" action="{{ url_for('logout') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="logout-button">Sign out</button></form></div>
     </header>
 
     {% for category, message in get_flashed_messages(with_categories=true) %}
@@ -54,6 +54,7 @@
       <form class="assessment-form panel" method="post" action="{{ url_for('index') }}">
         <div class="form-heading"><h3>Target configuration</h3><span>Public URL required</span></div>
         <input type="hidden" name="mode" value="website">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label for="website-url">Website URL
           <input id="website-url" name="website_url" placeholder="https://example.com" required>
         </label>
@@ -83,6 +84,7 @@
       <form class="assessment-form panel" method="post" enctype="multipart/form-data" action="{{ url_for('index') }}">
         <div class="form-heading"><h3>Source package</h3><span>ZIP archive required</span></div>
         <input type="hidden" name="mode" value="source">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label for="source-zip">Authorized source-code archive
           <input id="source-zip" type="file" name="source_zip" accept=".zip" required>
         </label>
@@ -110,6 +112,7 @@
 
       <form class="assessment-form panel" method="post" action="{{ url_for('scan') }}">
         <div class="form-heading"><h3>Scan configuration</h3><span>IPv4 only</span></div>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="field-grid"><label>Target IP or network<input name="target" value="127.0.0.1" required></label><label>TCP ports<input name="ports" value="5000,22,80,443"></label></div>
         <label class="check"><input type="checkbox" name="nmap" checked><span>Use Nmap service detection when installed</span></label>
         <label class="check authorization"><input type="checkbox" name="authorized" required><span>I own this target or have explicit written permission to test it.</span></label>

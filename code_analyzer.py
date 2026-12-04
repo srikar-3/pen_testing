@@ -39,7 +39,15 @@ def analyze_source_zip(file_storage):
         members = archive.infolist()
         if len(members) > MAX_FILES:
             raise ValueError(f"Archive contains too many entries. Maximum is {MAX_FILES}.")
+        total_uncompressed = sum(item.file_size for item in members)
+        if total_uncompressed > 15 * 1024 * 1024:
+            raise ValueError("Archive expansion exceeds the 15 MB safety limit.")
         for item in members:
+            if item.flag_bits & 0x1:
+                raise ValueError("Encrypted ZIP entries are not accepted.")
+            mode = item.external_attr >> 16
+            if mode and (mode & 0o170000) == 0o120000:
+                raise ValueError("Symbolic-link entries are not accepted in source archives.")
             if item.is_dir():
                 continue
             path = PurePosixPath(item.filename)
