@@ -56,7 +56,7 @@ def require_authentication():
 
 @app.before_request
 def protect_application():
-    if request.endpoint in {"login", "register", "static"}:
+    if request.endpoint in {"login", "register", "static", "health"}:
         return None
     if not require_authentication():
         return redirect(url_for("login"))
@@ -245,6 +245,42 @@ def logout():
     session.clear()
     flash("You have been signed out.", "success")
     return redirect(url_for("login"))
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'self'; frame-ancestors 'none'")
+    if os.environ.get("RENDER"):
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
+
+@app.route("/health")
+@limiter.exempt
+def health():
+    return {"status": "ok", "service": "Security Assessment Console"}, 200
+
+
+@app.errorhandler(404)
+def not_found(_error):
+    flash("The requested page could not be found.", "error")
+    return redirect(url_for("login" if not require_authentication() else "index"))
+
+
+@app.errorhandler(413)
+def upload_too_large(_error):
+    flash("The uploaded archive exceeds the 5 MB limit.", "error")
+    return redirect(url_for("index"))
+
+
+@app.errorhandler(429)
+def rate_limited(_error):
+    flash("Too many requests. Please wait before trying again.", "error")
+    return redirect(url_for("login" if not require_authentication() else "index"))
 
 
 if __name__ == "__main__":
