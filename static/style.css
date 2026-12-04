@@ -127,28 +127,6 @@ body {
   background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(139, 92, 246, 0.22));
 }
 
-.authorization-note {
-  position: relative;
-  margin-top: auto;
-  bottom: auto;
-  left: auto;
-  right: auto;
-  padding: 18px 10px 0;
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(139, 92, 246, 0.08));
-  border: 1px solid rgba(145, 163, 255, 0.12);
-  border-radius: 12px;
-}
-
-.authorization-note span {
-  color: #a5b4fc;
-}
-
-.authorization-note p {
-  color: #7f8da3;
-  font-size: .72rem;
-  line-height: 1.55;
-}
-
 .main {
   margin-left: 276px;
   padding: 30px 42px 60px;
@@ -531,10 +509,6 @@ body {
 
   .nav-tab {
     min-width: 220px;
-  }
-
-  .authorization-note {
-    display: none;
   }
 
   .main {
