@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Authorized dual-perspective security assessment platform">
+  <title>Security Assessment Console</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-active-tab="{% if code_result %}source{% elif website_result %}website{% else %}website{% endif %}">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="Security Assessment Console">
+      <span class="brand-mark">SA</span>
+      <span><strong>Security Assessment</strong><small>Authorized Console</small></span>
+    </a>
+
+    <nav class="side-nav" aria-label="Assessment modules">
+      <button class="nav-tab active" type="button" data-tab="website">
+        <span class="nav-icon">01</span><span><strong>Website Assessment</strong><small>Black-box analysis</small></span>
+      </button>
+      <button class="nav-tab" type="button" data-tab="source">
+        <span class="nav-icon">02</span><span><strong>Source Code Analysis</strong><small>White-box analysis</small></span>
+      </button>
+      <button class="nav-tab" type="button" data-tab="network">
+        <span class="nav-icon">03</span><span><strong>Private Network Scan</strong><small>Network assessment</small></span>
+      </button>
+    </nav>
+
+    <div class="authorization-note">
+      <span>Authorized use only</span>
+      <p>Assess systems and code only when you own them or have explicit permission.</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Security operations console</p>
+        <h1>Assessment Dashboard</h1>
+      </div>
+      <div class="topbar-status"><span class="status-light"></span><span>Local environment</span></div>
+    </header>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+
+    <section class="tab-panel active" id="website-panel">
+      <div class="module-header">
+        <div><p class="module-kicker">Perspective 01 · Black-box</p><h2>Website Assessment</h2><p>Passive inspection of public HTTP responses and browser security configuration.</p></div>
+        <span class="module-badge">Public website</span>
+      </div>
+
+      <form class="assessment-form panel" method="post" action="{{ url_for('index') }}">
+        <div class="form-heading"><h3>Target configuration</h3><span>Public URL required</span></div>
+        <input type="hidden" name="mode" value="website">
+        <label for="website-url">Website URL
+          <input id="website-url" name="website_url" placeholder="https://example.com" required>
+        </label>
+        <label class="check authorization"><input type="checkbox" name="authorized" required><span>I own this website or have explicit permission to assess it.</span></label>
+        <button class="primary" type="submit">Run website assessment</button>
+      </form>
+
+      {% if website_result %}
+      <section class="panel results">
+        <div class="section-heading"><div><p class="eyebrow">Assessment results</p><h3>Website findings</h3></div><span class="result-state">Completed</span></div>
+        <dl class="metadata"><div><dt>Requested target</dt><dd>{{ website_result.requested_url }}</dd></div><div><dt>Final URL</dt><dd>{{ website_result.final_url }}</dd></div><div><dt>HTTP status</dt><dd>{{ website_result.http_status }}</dd></div></dl>
+        <p class="notice">{{ website_result.note }}</p>
+        {% for finding in website_result.findings %}
+        <article class="finding"><div><span class="risk-badge {{ finding.severity|lower }}">{{ finding.severity }}</span><strong>{{ finding.title }}</strong></div><p>{{ finding.evidence }}</p><small>Recommendation: {{ finding.recommendation }}</small></article>
+        {% endfor %}
+        <details><summary>View response headers</summary><pre>{{ website_result.response_headers | tojson(indent=2) }}</pre></details>
+      </section>
+      {% endif %}
+    </section>
+
+    <section class="tab-panel" id="source-panel">
+      <div class="module-header">
+        <div><p class="module-kicker">Perspective 02 · White-box</p><h2>Source Code Analysis</h2><p>Review authorized source and configuration files for preliminary security indicators.</p></div>
+        <span class="module-badge">Static analysis</span>
+      </div>
+
+      <form class="assessment-form panel" method="post" enctype="multipart/form-data" action="{{ url_for('index') }}">
+        <div class="form-heading"><h3>Source package</h3><span>ZIP archive required</span></div>
+        <input type="hidden" name="mode" value="source">
+        <label for="source-zip">Authorized source-code archive
+          <input id="source-zip" type="file" name="source_zip" accept=".zip" required>
+        </label>
+        <p class="field-help">Maximum 5 MB. Supported: Python, JavaScript, TypeScript, HTML, Java, PHP and configuration files.</p>
+        <label class="check authorization"><input type="checkbox" name="authorized" required><span>I own this code or have explicit permission to analyze it.</span></label>
+        <button class="primary" type="submit">Analyze source code</button>
+      </form>
+
+      {% if code_result %}
+      <section class="panel results">
+        <div class="section-heading"><div><p class="eyebrow">Assessment results</p><h3>Source code findings</h3></div><span class="result-state">{{ code_result.scanned_files }} files scanned</span></div>
+        <p class="notice">{{ code_result.note }}</p>
+        {% for finding in code_result.findings %}
+        <article class="finding"><div><span class="risk-badge {{ finding.severity|lower }}">{{ finding.severity }}</span><strong>{{ finding.title }}</strong></div><p>{{ finding.file }} · line {{ finding.line }}</p><small>{{ finding.evidence }}<br>Recommendation: {{ finding.recommendation }}</small></article>
+        {% else %}<div class="empty">No configured patterns matched.</div>{% endfor %}
+      </section>
+      {% endif %}
+    </section>
+
+    <section class="tab-panel" id="network-panel">
+      <div class="module-header">
+        <div><p class="module-kicker">Optional module · Network</p><h2>Private Network Port Scan</h2><p>Authorized TCP discovery and optional Nmap service identification for private or loopback targets.</p></div>
+        <span class="module-badge">Private network</span>
+      </div>
+
+      <form class="assessment-form panel" method="post" action="{{ url_for('scan') }}">
+        <div class="form-heading"><h3>Scan configuration</h3><span>IPv4 only</span></div>
+        <div class="field-grid"><label>Target IP or network<input name="target" value="127.0.0.1" required></label><label>TCP ports<input name="ports" value="5000,22,80,443"></label></div>
+        <label class="check"><input type="checkbox" name="nmap" checked><span>Use Nmap service detection when installed</span></label>
+        <label class="check authorization"><input type="checkbox" name="authorized" required><span>I own this target or have explicit written permission to test it.</span></label>
+        <button class="primary" type="submit">Start authorized scan</button>
+      </form>
+
+      <section class="panel history">
+        <div class="section-heading"><div><p class="eyebrow">Database</p><h3>Network scan history</h3></div></div>
+        {% if scans %}
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Target</th><th>Method</th><th>Started</th><th>Hosts up</th><th>Open ports</th><th>Action</th></tr></thead><tbody>{% for scan in scans %}<tr><td>#{{ scan.id }}</td><td><strong>{{ scan.target }}</strong></td><td>{{ scan.scan_type }}</td><td>{{ scan.started_at }}</td><td>{{ scan.summary.hosts_up }}</td><td>{{ scan.summary.open_ports }}</td><td><a class="link" href="{{ url_for('scan_detail', scan_id=scan.id) }}">View report</a></td></tr>{% endfor %}</tbody></table></div>
+        {% else %}<div class="empty">No network scans have been saved.</div>{% endif %}
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const body = document.body;
+    const tabs = document.querySelectorAll('.nav-tab');
+    const panels = document.querySelectorAll('.tab-panel');
+
+    function activateTab(name) {
+      tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.tab === name));
+      panels.forEach(panel => panel.classList.toggle('active', panel.id === `${name}-panel`));
+      body.dataset.activeTab = name;
+    }
+
+    tabs.forEach(tab => tab.addEventListener('click', () => activateTab(tab.dataset.tab)));
+    activateTab(body.dataset.activeTab || 'website');
+  </script>
+</body>
+</html>

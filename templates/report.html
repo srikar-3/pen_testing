@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scan {{ scan.id }} Report</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{{ 'report-mode' if report_mode else '' }}">
+  {% if not report_mode %}
+  <aside class="sidebar"><div class="brand"><span class="brand-mark">S</span><span>Scan Insight</span></div><nav><a href="{{ url_for('index') }}">Dashboard</a></nav></aside>
+  <main class="main">
+  {% else %}<main class="report-main">{% endif %}
+    <header class="topbar"><div><p class="eyebrow">Scan report</p><h1>Report #{{ scan.id }}</h1></div>
+      {% if not report_mode %}<div class="actions"><a class="secondary-link" href="{{ url_for('html_report', scan_id=scan.id) }}">Download HTML</a><a class="primary-link" href="{{ url_for('pdf_report', scan_id=scan.id) }}">Download PDF</a></div>{% endif %}
+    </header>
+
+    <section class="panel report-meta">
+      <div><span>Target</span><strong>{{ scan.target }}</strong></div>
+      <div><span>Method</span><strong>{{ scan.scan_type }}</strong></div>
+      <div><span>Started</span><strong>{{ scan.started_at }}</strong></div>
+      <div><span>Open ports</span><strong>{{ scan.summary.open_ports }}</strong></div>
+    </section>
+
+    {% for host in scan.results %}
+    <section class="panel host-card">
+      <div class="section-heading"><div><p class="eyebrow">Host</p><h2>{{ host.address }}</h2></div><span class="risk-badge {{ host.status }}">{{ host.status }}</span></div>
+      {% if host.hostname %}<p class="hostname">Hostname: {{ host.hostname }}</p>{% endif %}
+      {% if host.ports %}
+      <div class="table-wrap"><table><thead><tr><th>Port</th><th>Service</th><th>Product</th><th>Version</th><th>Risk</th></tr></thead><tbody>
+        {% for port in host.ports %}<tr><td><strong>{{ port.port }}/tcp</strong></td><td>{{ port.service or 'unknown' }}</td><td>{{ port.product or '—' }}</td><td>{{ port.version or '—' }}</td><td><span class="risk-badge {{ port.risk|lower }}">{{ port.risk }}</span></td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}<div class="empty">No open ports found among the requested ports.</div>{% endif %}
+    </section>
+    {% endfor %}
+
+    <aside class="notice"><strong>Safety notice</strong><span>Risk labels are preliminary rule-based observations, not confirmed CVEs or vulnerabilities.</span></aside>
+  </main>
+</body>
+</html>
