@@ -39,7 +39,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "demo" if app.config["DEMO_MOD
 
 @app.context_processor
 def security_template_context():
-    return {"csrf_token": csrf_token()}
+    return {"csrf_token": csrf_token(), "current_username": session.get("username", "")}
 
 
 def csrf_token():

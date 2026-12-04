@@ -38,7 +38,7 @@
         <p class="eyebrow">Security operations console</p>
         <h1>Assessment Dashboard</h1>
       </div>
-      <div class="topbar-status"><span class="status-light"></span><span>Local environment</span><form method="post" action="{{ url_for('logout') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="logout-button">Sign out</button></form></div>
+      <div class="topbar-status"><span class="status-light"></span><span>{{ current_username or 'Local environment' }}</span><form method="post" action="{{ url_for('logout') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="logout-button">Sign out</button></form></div>
     </header>
 
     {% for category, message in get_flashed_messages(with_categories=true) %}
