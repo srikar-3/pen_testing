@@ -14,14 +14,14 @@
       <span><strong>Security Assessment</strong><small>Authorized Console</small></span>
     </a>
 
-    <nav class="side-nav" aria-label="Assessment modules">
-      <button class="nav-tab active" type="button" data-tab="website">
+    <nav class="side-nav" aria-label="Assessment modules" role="tablist">
+      <button class="nav-tab active" type="button" role="tab" id="tab-website" aria-controls="website-panel" aria-selected="true" tabindex="0" data-tab="website">
         <span class="nav-icon">01</span><span><strong>Website Assessment</strong><small>Black-box analysis</small></span>
       </button>
-      <button class="nav-tab" type="button" data-tab="source">
+      <button class="nav-tab" type="button" role="tab" id="tab-source" aria-controls="source-panel" aria-selected="false" tabindex="-1" data-tab="source">
         <span class="nav-icon">02</span><span><strong>Source Code Analysis</strong><small>White-box analysis</small></span>
       </button>
-      <button class="nav-tab" type="button" data-tab="network">
+      <button class="nav-tab" type="button" role="tab" id="tab-network" aria-controls="network-panel" aria-selected="false" tabindex="-1" data-tab="network">
         <span class="nav-icon">03</span><span><strong>Private Network Scan</strong><small>Network assessment</small></span>
       </button>
     </nav>
@@ -45,7 +45,7 @@
       <div class="flash {{ category }}">{{ message }}</div>
     {% endfor %}
 
-    <section class="tab-panel active" id="website-panel">
+    <section class="tab-panel active" id="website-panel" role="tabpanel" aria-labelledby="tab-website">
       <div class="module-header">
         <div><p class="module-kicker">Perspective 01 · Black-box</p><h2>Website Assessment</h2><p>Passive inspection of public HTTP responses and browser security configuration.</p></div>
         <span class="module-badge">Public website</span>
@@ -75,7 +75,7 @@
       {% endif %}
     </section>
 
-    <section class="tab-panel" id="source-panel">
+    <section class="tab-panel" id="source-panel" role="tabpanel" aria-labelledby="tab-source">
       <div class="module-header">
         <div><p class="module-kicker">Perspective 02 · White-box</p><h2>Source Code Analysis</h2><p>Review authorized source and configuration files for preliminary security indicators.</p></div>
         <span class="module-badge">Static analysis</span>
@@ -104,7 +104,7 @@
       {% endif %}
     </section>
 
-    <section class="tab-panel" id="network-panel">
+    <section class="tab-panel" id="network-panel" role="tabpanel" aria-labelledby="tab-network">
       <div class="module-header">
         <div><p class="module-kicker">Optional module · Network</p><h2>Private Network Port Scan</h2><p>Authorized TCP discovery and optional Nmap service identification for private or loopback targets.</p></div>
         <span class="module-badge">Private network</span>
@@ -133,14 +133,48 @@
     const tabs = document.querySelectorAll('.nav-tab');
     const panels = document.querySelectorAll('.tab-panel');
 
-    function activateTab(name) {
-      tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.tab === name));
-      panels.forEach(panel => panel.classList.toggle('active', panel.id === `${name}-panel`));
+    function activateTab(name, moveFocus = false) {
+      tabs.forEach(tab => {
+        const isActive = tab.dataset.tab === name;
+        tab.classList.toggle('active', isActive);
+        tab.setAttribute('aria-selected', String(isActive));
+        tab.tabIndex = isActive ? 0 : -1;
+        if (isActive && moveFocus) tab.focus();
+      });
+      panels.forEach(panel => {
+        const isActive = panel.id === `${name}-panel`;
+        panel.classList.toggle('active', isActive);
+        panel.hidden = !isActive;
+      });
       body.dataset.activeTab = name;
+      history.replaceState(null, '', `#${name}`);
     }
 
-    tabs.forEach(tab => tab.addEventListener('click', () => activateTab(tab.dataset.tab)));
-    activateTab(body.dataset.activeTab || 'website');
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activateTab(tab.dataset.tab));
+      tab.addEventListener('keydown', event => {
+        if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(event.key)) return;
+        event.preventDefault();
+        const direction = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1;
+        const nextIndex = (index + direction + tabs.length) % tabs.length;
+        activateTab(tabs[nextIndex].dataset.tab, true);
+      });
+    });
+
+    const initialTab = location.hash.slice(1);
+    activateTab(['website', 'source', 'network'].includes(initialTab)
+      ? initialTab
+      : body.dataset.activeTab || 'website');
+
+    document.querySelectorAll('.assessment-form').forEach(form => {
+      form.addEventListener('submit', () => {
+        const submit = form.querySelector('button[type="submit"]');
+        if (!submit) return;
+        submit.disabled = true;
+        submit.dataset.originalText = submit.textContent;
+        submit.textContent = 'Processing…';
+      });
+    });
   </script>
 </body>
 </html>
