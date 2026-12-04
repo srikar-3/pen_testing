@@ -23,6 +23,9 @@ body {
 }
 
 .sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   background:
     linear-gradient(180deg, rgba(91, 124, 250, 0.12), transparent 22%),
     linear-gradient(145deg, #111827 0%, #17213a 58%, #24314c 100%);
@@ -125,11 +128,11 @@ body {
 }
 
 .authorization-note {
-  position: absolute;
-  bottom: 24px;
-  left: 16px;
-  right: 16px;
-  border-top: 1px solid #26344a;
+  position: relative;
+  margin-top: auto;
+  bottom: auto;
+  left: auto;
+  right: auto;
   padding: 18px 10px 0;
   background: linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(139, 92, 246, 0.08));
   border: 1px solid rgba(145, 163, 255, 0.12);
