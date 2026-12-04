@@ -7,6 +7,7 @@ import requests
 from flask import Flask, flash, redirect, render_template, send_file, url_for, request, session
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from werkzeug.security import check_password_hash, generate_password_hash
 
 import database
 from code_analyzer import analyze_source_zip
@@ -55,7 +56,7 @@ def require_authentication():
 
 @app.before_request
 def protect_application():
-    if request.endpoint in {"login", "static"}:
+    if request.endpoint in {"login", "register", "static"}:
         return None
     if not require_authentication():
         return redirect(url_for("login"))
@@ -161,6 +162,15 @@ def pdf_report(scan_id):
     return send_file(path, as_attachment=True)
 
 
+def valid_registration(username, password):
+    if len(username) < 3 or len(username) > 32:
+        raise ValueError("Username must contain between 3 and 32 characters.")
+    if not username.replace("_", "").replace("-", "").isalnum():
+        raise ValueError("Username may contain only letters, numbers, underscores and hyphens.")
+    if len(password) < 10:
+        raise ValueError("Password must contain at least 10 characters.")
+
+
 @app.route("/login", methods=["GET", "POST"])
 @limiter.limit("5 per minute")
 def login():
@@ -170,19 +180,63 @@ def login():
         submitted = request.form.get("csrf_token")
         if not submitted or not secrets.compare_digest(submitted, session.get("csrf_token", "")):
             flash("The form security token is invalid. Reload the page and try again.", "error")
-            return render_template("login.html", csrf_token=csrf_token()), 403
-        if not ADMIN_PASSWORD:
-            flash("Administrator credentials are not configured.", "error")
-        elif (request.form.get("username", "") == ADMIN_USERNAME and
-              secrets.compare_digest(request.form.get("password", ""), ADMIN_PASSWORD)):
+            return render_template("login.html", csrf_token=csrf_token(), mode="login"), 403
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        database.init_db()
+        user = database.get_user(username)
+
+        if user and check_password_hash(user["password_hash"], password):
             session.clear()
             session["authenticated"] = True
+            session["username"] = user["username"]
             session.permanent = True
             csrf_token()
             return redirect(url_for("index"))
-        else:
-            flash("Invalid username or password.", "error")
-    return render_template("login.html", csrf_token=csrf_token())
+
+        if (ADMIN_PASSWORD and username == ADMIN_USERNAME and
+                secrets.compare_digest(password, ADMIN_PASSWORD)):
+            session.clear()
+            session["authenticated"] = True
+            session["username"] = ADMIN_USERNAME
+            session.permanent = True
+            csrf_token()
+            return redirect(url_for("index"))
+
+        flash("Invalid username or password.", "error")
+    return render_template("login.html", csrf_token=csrf_token(), mode="login")
+
+
+@app.route("/register", methods=["GET", "POST"])
+@limiter.limit("3 per minute")
+def register():
+    if require_authentication():
+        return redirect(url_for("index"))
+    if request.method == "POST":
+        submitted = request.form.get("csrf_token")
+        if not submitted or not secrets.compare_digest(submitted, session.get("csrf_token", "")):
+            flash("The form security token is invalid. Reload the page and try again.", "error")
+            return render_template("login.html", csrf_token=csrf_token(), mode="register"), 403
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        try:
+            valid_registration(username, password)
+            if password != confirm_password:
+                raise ValueError("Password confirmation does not match.")
+            database.init_db()
+            if database.get_user(username):
+                raise ValueError("That username is already registered.")
+            database.create_user(username, generate_password_hash(password), datetime.now().isoformat(timespec="seconds"))
+            flash("Account created. Sign in with your new username and password.", "success")
+            return redirect(url_for("login"))
+        except ValueError as exc:
+            flash(str(exc), "error")
+        except Exception:
+            flash("The account could not be created. Please try again.", "error")
+    return render_template("login.html", csrf_token=csrf_token(), mode="register")
 
 
 @app.route("/logout", methods=["POST"])

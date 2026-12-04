@@ -15,14 +15,24 @@
     {% for category, message in get_flashed_messages(with_categories=true) %}
       <div class="flash {{ category }}">{{ message }}</div>
     {% endfor %}
-    <h1>Sign in</h1>
-    <p>Access is restricted to approved assessment users.</p>
-    <form method="post" class="assessment-form login-form">
+    <h1>{% if mode == 'register' %}Create account{% else %}Sign in{% endif %}</h1>
+    <p>{% if mode == 'register' %}Create an approved account to access the assessment console.{% else %}Sign in or create a local assessment account.{% endif %}</p>
+    <form method="post" action="{% if mode == 'register' %}{{ url_for('register') }}{% else %}{{ url_for('login') }}{% endif %}" class="assessment-form login-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <label>Username<input name="username" autocomplete="username" required></label>
-      <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-      <button class="primary" type="submit">Sign in</button>
+      <label>Username<input name="username" autocomplete="username" minlength="3" maxlength="32" required></label>
+      <label>Password<input type="password" name="password" autocomplete="{% if mode == 'register' %}new-password{% else %}current-password{% endif %}" minlength="10" required></label>
+      {% if mode == 'register' %}
+      <label>Confirm password<input type="password" name="confirm_password" autocomplete="new-password" minlength="10" required></label>
+      {% endif %}
+      <button class="primary" type="submit">{% if mode == 'register' %}Create account{% else %}Sign in{% endif %}</button>
     </form>
+    <div class="auth-switch">
+      {% if mode == 'register' %}
+      Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+      {% else %}
+      New user? <a href="{{ url_for('register') }}">Create an account</a>
+      {% endif %}
+    </div>
   </main>
 </body>
 </html>

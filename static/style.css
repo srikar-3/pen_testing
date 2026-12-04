@@ -474,6 +474,21 @@ body {
   font-size: .72rem;
 }
 
+.auth-switch {
+  margin-top: 18px;
+  color: var(--muted);
+  text-align: center;
+  font-size: .78rem;
+}
+
+.auth-switch a {
+  color: #5b7cfa;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.auth-switch a:hover { text-decoration: underline; }
+
 @media (prefers-reduced-motion: no-preference) {
   .status-light {
     animation: colorPulse 2.4s ease-in-out infinite;

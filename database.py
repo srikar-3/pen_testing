@@ -37,6 +37,14 @@ def init_db():
                     results TEXT NOT NULL
                 )
             """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS users (
+                    id BIGSERIAL PRIMARY KEY,
+                    username TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+            """)
         else:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS scans (
@@ -46,6 +54,14 @@ def init_db():
                     started_at TEXT NOT NULL,
                     summary TEXT NOT NULL,
                     results TEXT NOT NULL
+                )
+            """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
                 )
             """)
 
@@ -96,3 +112,29 @@ def dict_row(row):
     item["summary"] = json.loads(item["summary"])
     item["results"] = json.loads(item["results"])
     return item
+
+
+def create_user(username, password_hash, created_at):
+    p = placeholder()
+    with get_connection() as connection:
+        if DATABASE_URL:
+            row = connection.execute(
+                f"INSERT INTO users (username, password_hash, created_at) VALUES ({p},{p},{p}) RETURNING id",
+                (username, password_hash, created_at),
+            ).fetchone()
+            return row["id"]
+        cursor = connection.execute(
+            f"INSERT INTO users (username, password_hash, created_at) VALUES ({p},{p},{p})",
+            (username, password_hash, created_at),
+        )
+        return cursor.lastrowid
+
+
+def get_user(username):
+    p = placeholder()
+    with get_connection() as connection:
+        row = connection.execute(
+            f"SELECT * FROM users WHERE lower(username) = lower({p})",
+            (username,),
+        ).fetchone()
+    return dict(row) if row else None
