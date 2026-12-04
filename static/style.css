@@ -195,6 +195,7 @@ body {
 }
 
 .tab-panel.active {
+  display: block;
   animation: panelReveal 180ms ease-out;
 }
 
