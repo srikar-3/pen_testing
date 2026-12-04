@@ -16,6 +16,8 @@
 }
 
 body {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
   background:
     radial-gradient(circle at 78% 12%, rgba(139, 92, 246, 0.12), transparent 24rem),
     radial-gradient(circle at 12% 86%, rgba(34, 211, 238, 0.10), transparent 22rem),
@@ -26,9 +28,9 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  width: 276px;
   background:
-    linear-gradient(180deg, rgba(91, 124, 250, 0.12), transparent 22%),
-    linear-gradient(145deg, #111827 0%, #17213a 58%, #24314c 100%);
+    linear-gradient(180deg, #101827 0%, #172033 100%);
   border-right: 1px solid rgba(145, 163, 255, 0.16);
 }
 
@@ -57,10 +59,15 @@ body {
   display: block;
 }
 
+.brand strong {
+  font-size: 0.92rem;
+  letter-spacing: -0.01em;
+}
+
 .brand small {
   margin-top: 3px;
   color: #8795aa;
-  font-size: .72rem;
+  font-size: 0.7rem;
 }
 
 .side-nav {
@@ -129,10 +136,7 @@ body {
 
 .authorization-note {
   position: relative;
-  margin-top: auto;
-  bottom: auto;
-  left: auto;
-  right: auto;
+  margin: auto 0 0;
   padding: 18px 10px 0;
   background: linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(139, 92, 246, 0.08));
   border: 1px solid rgba(145, 163, 255, 0.12);
@@ -150,24 +154,29 @@ body {
 }
 
 .main {
+  max-width: 1280px;
   margin-left: 276px;
-  padding: 30px 42px 60px;
+  padding: 24px 42px 32px;
 }
 
 .topbar {
-  height: 64px;
+  height: 68px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   border-bottom: 1px solid var(--line);
-  margin: -30px -42px 30px;
   padding: 0 42px;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.72), rgba(237, 242, 255, 0.88));
 }
 
 .topbar h1 {
-  font-size: 1.55rem;
-  background: linear-gradient(90deg, #1d3159, #4f46e5);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  margin: 2px 0 0;
+  font-family: inherit;
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+  background: none;
+  color: var(--ink);
 }
 
 .topbar-status {
@@ -208,10 +217,13 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+  padding: 20px 24px;
+  min-height: 112px;
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(91, 124, 250, 0.12);
+  border-radius: 12px;
   background:
     linear-gradient(135deg, rgba(91, 124, 250, 0.08), transparent 55%),
     #ffffff;
@@ -229,18 +241,23 @@ body {
 }
 
 .module-header h2 {
-  font-size: 1.65rem;
-  margin: 5px 0;
+  font-family: inherit;
+  margin: 4px 0;
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
 }
 
 .module-header p:not(.module-kicker) {
-  color: var(--muted);
-  margin: 0;
+  max-width: 680px;
+  line-height: 1.45;
 }
 
 .module-kicker,
 .eyebrow {
   color: #6d5ce7;
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: 0.12em;
 }
 
 .module-badge,
@@ -253,6 +270,7 @@ body {
 .panel {
   border: 1px solid rgba(111, 125, 154, 0.14);
   box-shadow: 0 12px 32px rgba(53, 68, 110, 0.07);
+  border-radius: 12px;
 }
 
 .panel:hover {
@@ -261,7 +279,8 @@ body {
 
 .assessment-form {
   max-width: 760px;
-  padding: 26px;
+  border-radius: 12px;
+  padding: 20px 24px;
 }
 
 .form-heading {
@@ -269,8 +288,8 @@ body {
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid var(--line);
-  margin: -4px 0 20px;
-  padding-bottom: 14px;
+  margin: -4px 0 16px;
+  padding-bottom: 12px;
 }
 
 .form-heading h3 {
@@ -286,13 +305,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   font-weight: 700;
 }
 
 .assessment-form input:not([type=checkbox]) {
   width: 100%;
-  height: 46px;
+  height: 44px;
   border: 1px solid #d5dde8;
   border-radius: 7px;
   padding: 0 13px;
@@ -516,36 +535,54 @@ body {
 
 @media(max-width:900px) {
   .sidebar {
-    position: static;
-    width: 100%;
-    height: auto;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 220px;
+    height: 100vh;
+    min-height: 100vh;
+    padding: 16px 12px;
   }
 
   .brand {
-    margin-bottom: 10px;
+    height: 56px;
+    margin-bottom: 14px;
   }
 
   .side-nav {
-    flex-direction: row;
-    overflow-x: auto;
+    flex-direction: column;
+    overflow: visible;
   }
 
   .nav-tab {
-    min-width: 220px;
+    min-width: 0;
+    padding: 10px 8px;
   }
 
-  .authorization-note {
+  .nav-tab small {
     display: none;
   }
 
+  .authorization-note {
+    display: block;
+  }
+
   .main {
-    margin: 0;
-    padding: 20px;
+    margin-left: 220px;
+    padding: 20px 24px 40px;
   }
 
   .topbar {
-    margin: -20px -20px 24px;
-    padding: 0 20px;
+    height: 64px;
+  }
+
+  .module-header {
+    min-height: 104px;
+  }
+
+  .assessment-form {
+    max-width: 680px;
   }
 
   .field-grid,
@@ -553,11 +590,68 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .module-header {
-    gap: 12px;
-  }
-
   .module-badge {
     display: none;
+  }
+}
+
+@media(max-width:680px) {
+  .sidebar {
+    width: 74px;
+    padding: 12px 8px;
+  }
+
+  .brand {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .brand > span:last-child,
+  .nav-tab strong,
+  .nav-tab small,
+  .authorization-note {
+    display: none;
+  }
+
+  .nav-tab {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .nav-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .main {
+    margin-left: 74px;
+    padding: 14px;
+  }
+
+  .topbar {
+    height: 58px;
+    margin: -14px -14px 14px;
+    padding: 0 14px;
+  }
+
+  .topbar h1 {
+    font-size: 1.15rem;
+  }
+
+  .topbar-status > span:nth-child(2) {
+    display: none;
+  }
+
+  .module-header {
+    min-height: 0;
+    padding: 14px;
+  }
+
+  .module-header h2 {
+    font-size: 1.28rem;
+  }
+
+  .assessment-form {
+    padding: 16px;
   }
 }
