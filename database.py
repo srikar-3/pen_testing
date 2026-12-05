@@ -45,6 +45,28 @@ def init_db():
                     created_at TEXT NOT NULL
                 )
             """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS assessments (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT,
+                    username TEXT NOT NULL,
+                    assessment_type TEXT NOT NULL,
+                    target TEXT NOT NULL,
+                    started_at TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    results TEXT NOT NULL
+                )
+            """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS account_history (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT,
+                    username TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    details TEXT,
+                    created_at TEXT NOT NULL
+                )
+            """)
         else:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS scans (
@@ -61,6 +83,28 @@ def init_db():
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     username TEXT UNIQUE NOT NULL,
                     password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+            """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS assessments (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER,
+                    username TEXT NOT NULL,
+                    assessment_type TEXT NOT NULL,
+                    target TEXT NOT NULL,
+                    started_at TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    results TEXT NOT NULL
+                )
+            """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS account_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER,
+                    username TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    details TEXT,
                     created_at TEXT NOT NULL
                 )
             """)
@@ -138,3 +182,74 @@ def get_user(username):
             (username,),
         ).fetchone()
     return dict(row) if row else None
+
+
+def save_assessment(username, assessment_type, target, started_at, results, user_id=None):
+    p = placeholder()
+    summary = json.dumps({
+        "finding_count": len(results.get("findings", [])) if isinstance(results, dict) else 0,
+        "completed": True,
+    })
+    with get_connection() as connection:
+        if DATABASE_URL:
+            row = connection.execute(
+                f"INSERT INTO assessments (user_id, username, assessment_type, target, started_at, summary, results) VALUES ({p},{p},{p},{p},{p},{p},{p}) RETURNING id",
+                (user_id, username, assessment_type, target, started_at, summary, json.dumps(results)),
+            ).fetchone()
+            return row["id"]
+        cursor = connection.execute(
+            f"INSERT INTO assessments (user_id, username, assessment_type, target, started_at, summary, results) VALUES ({p},{p},{p},{p},{p},{p},{p})",
+            (user_id, username, assessment_type, target, started_at, summary, json.dumps(results)),
+        )
+        return cursor.lastrowid
+
+
+def get_assessment_history(limit=50, username=None):
+    p = placeholder()
+    with get_connection() as connection:
+        if username:
+            rows = connection.execute(
+                f"SELECT * FROM assessments WHERE lower(username) = lower({p}) ORDER BY id DESC LIMIT {p}",
+                (username, limit),
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                f"SELECT * FROM assessments ORDER BY id DESC LIMIT {p}", (limit,),
+            ).fetchall()
+    history = []
+    for row in rows:
+        item = dict(row)
+        item["summary"] = json.loads(item["summary"])
+        item["results"] = json.loads(item["results"])
+        history.append(item)
+    return history
+
+
+def save_account_history(username, event_type, created_at, details=None, user_id=None):
+    p = placeholder()
+    with get_connection() as connection:
+        if DATABASE_URL:
+            connection.execute(
+                f"INSERT INTO account_history (user_id, username, event_type, details, created_at) VALUES ({p},{p},{p},{p},{p})",
+                (user_id, username, event_type, details, created_at),
+            )
+        else:
+            connection.execute(
+                f"INSERT INTO account_history (user_id, username, event_type, details, created_at) VALUES ({p},{p},{p},{p},{p})",
+                (user_id, username, event_type, details, created_at),
+            )
+
+
+def get_account_history(limit=100, username=None):
+    p = placeholder()
+    with get_connection() as connection:
+        if username:
+            rows = connection.execute(
+                f"SELECT * FROM account_history WHERE lower(username) = lower({p}) ORDER BY id DESC LIMIT {p}",
+                (username, limit),
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                f"SELECT * FROM account_history ORDER BY id DESC LIMIT {p}", (limit,),
+            ).fetchall()
+    return [dict(row) for row in rows]

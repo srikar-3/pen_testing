@@ -73,6 +73,11 @@ def index():
         try:
             if mode == "website":
                 website_result = analyze_website(request.form.get("website_url", ""))
+                database.save_assessment(
+                    session["username"], "Website", website_result["requested_url"],
+                    datetime.now().isoformat(timespec="seconds"), website_result,
+                    user_id=(database.get_user(session["username"]) or {}).get("id"),
+                )
                 flash("Passive website assessment completed.", "success")
             elif mode == "source":
                 upload = request.files.get("source_zip")
@@ -81,12 +86,26 @@ def index():
                 if not upload.filename.lower().endswith(".zip"):
                     raise ValueError("Source upload must be a ZIP archive.")
                 code_result = analyze_source_zip(upload)
+                database.save_assessment(
+                    session["username"], "Source Code", upload.filename,
+                    datetime.now().isoformat(timespec="seconds"), code_result,
+                    user_id=(database.get_user(session["username"]) or {}).get("id"),
+                )
                 flash("Source code analysis completed.", "success")
         except (ValueError, RuntimeError, TimeoutError, requests.RequestException) as exc:
             flash(str(exc), "error")
 
     scans = database.get_scans()
-    return render_template("index.html", scans=scans, website_result=website_result, code_result=code_result)
+    assessment_history = database.get_assessment_history(limit=50, username=session.get("username"))
+    account_history = database.get_account_history(limit=100, username=session.get("username"))
+    return render_template(
+        "index.html",
+        scans=scans,
+        website_result=website_result,
+        code_result=code_result,
+        assessment_history=assessment_history,
+        account_history=account_history,
+    )
 
 
 @app.route("/scan", methods=["POST"])
@@ -110,6 +129,16 @@ def scan():
         started_at = datetime.now().isoformat(timespec="seconds")
         results = nmap_scan(target, ports) if use_nmap else tcp_connect_scan(target, ports)
         scan_id = database.save_scan(target, "Nmap" if use_nmap else "TCP Connect", started_at, results)
+        database.save_assessment(
+            session["username"], "Network Scan", target, started_at,
+            {"scan_id": scan_id, "method": "Nmap" if use_nmap else "TCP Connect", "results": results},
+            user_id=(database.get_user(session["username"]) or {}).get("id"),
+        )
+        database.save_account_history(
+            session["username"], "network_scan", started_at,
+            f"Completed network scan for {target}",
+            user_id=(database.get_user(session["username"]) or {}).get("id"),
+        )
         flash("Authorized scan completed and saved.", "success")
         return redirect(url_for("scan_detail", scan_id=scan_id))
     except (ValueError, RuntimeError, TimeoutError) as exc:
@@ -181,6 +210,10 @@ def login():
             session["username"] = user["username"]
             session.permanent = True
             csrf_token()
+            database.save_account_history(
+                user["username"], "login", datetime.now().isoformat(timespec="seconds"),
+                "Successful account sign-in", user_id=user["id"],
+            )
             return redirect(url_for("index"))
 
         if (ADMIN_PASSWORD and username == ADMIN_USERNAME and
@@ -190,6 +223,10 @@ def login():
             session["username"] = ADMIN_USERNAME
             session.permanent = True
             csrf_token()
+            database.save_account_history(
+                ADMIN_USERNAME, "login", datetime.now().isoformat(timespec="seconds"),
+                "Successful administrator sign-in", user_id=None,
+            )
             return redirect(url_for("index"))
 
         flash("Invalid username or password.", "error")
@@ -217,6 +254,11 @@ def register():
             if database.get_user(username):
                 raise ValueError("That username is already registered.")
             database.create_user(username, generate_password_hash(password), datetime.now().isoformat(timespec="seconds"))
+            created_user = database.get_user(username)
+            database.save_account_history(
+                username, "account_created", datetime.now().isoformat(timespec="seconds"),
+                "Account registered", user_id=created_user["id"] if created_user else None,
+            )
             flash("Account created. Sign in with your new username and password.", "success")
             return redirect(url_for("login"))
         except ValueError as exc:
@@ -228,6 +270,13 @@ def register():
 
 @app.route("/logout", methods=["POST"])
 def logout():
+    username = session.get("username", "")
+    user = database.get_user(username) if username else None
+    database.init_db()
+    database.save_account_history(
+        username, "logout", datetime.now().isoformat(timespec="seconds"),
+        "Account signed out", user_id=user["id"] if user else None,
+    )
     session.clear()
     flash("You have been signed out.", "success")
     return redirect(url_for("login"))

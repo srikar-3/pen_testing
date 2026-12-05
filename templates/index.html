@@ -133,6 +133,20 @@
         <div class="table-wrap"><table><thead><tr><th>ID</th><th>Target</th><th>Method</th><th>Started</th><th>Hosts up</th><th>Open ports</th><th>Action</th></tr></thead><tbody>{% for scan in scans %}<tr><td>#{{ scan.id }}</td><td><strong>{{ scan.target }}</strong></td><td>{{ scan.scan_type }}</td><td>{{ scan.started_at }}</td><td>{{ scan.summary.hosts_up }}</td><td>{{ scan.summary.open_ports }}</td><td><a class="link" href="{{ url_for('scan_detail', scan_id=scan.id) }}">View report</a></td></tr>{% endfor %}</tbody></table></div>
         {% else %}<div class="empty">No network scans have been saved.</div>{% endif %}
       </section>
+
+      <section class="panel history">
+        <div class="section-heading"><div><p class="eyebrow">Saved activity</p><h3>Assessment history</h3></div></div>
+        {% if assessment_history %}
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Module</th><th>Target</th><th>Started</th></tr></thead><tbody>{% for item in assessment_history %}<tr><td>#{{ item.id }}</td><td>{{ item.assessment_type }}</td><td><strong>{{ item.target }}</strong></td><td>{{ item.started_at }}</td></tr>{% endfor %}</tbody></table></div>
+        {% else %}<div class="empty">No assessment history has been saved.</div>{% endif %}
+      </section>
+
+      <section class="panel history">
+        <div class="section-heading"><div><p class="eyebrow">Account database</p><h3>Account history</h3></div></div>
+        {% if account_history %}
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Event</th><th>Details</th><th>Time</th></tr></thead><tbody>{% for item in account_history %}<tr><td>#{{ item.id }}</td><td>{{ item.event_type }}</td><td>{{ item.details or '-' }}</td><td>{{ item.created_at }}</td></tr>{% endfor %}</tbody></table></div>
+        {% else %}<div class="empty">No account activity has been saved.</div>{% endif %}
+      </section>
     </section>
   </main>
 
