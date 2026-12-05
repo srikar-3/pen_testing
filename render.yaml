@@ -2,6 +2,7 @@ services:
   - type: web
     name: security-assessment-console
     runtime: python
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
     healthCheckPath: /health
@@ -12,16 +13,7 @@ services:
         value: 3.10.10
       - key: SECRET_KEY
         generateValue: true
-      - key: DATABASE_URL
-        fromDatabase:
-          name: security-assessment-db
-          property: connectionString
       - key: ADMIN_USERNAME
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-
-databases:
-  - name: security-assessment-db
-    databaseName: security_assessment
-    user: security_assessment
