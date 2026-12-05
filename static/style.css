@@ -16,6 +16,9 @@
 }
 
 body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   background:
@@ -25,6 +28,11 @@ body {
 }
 
 .sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -156,12 +164,12 @@ body {
 .main {
   max-width: 1280px;
   margin-left: 276px;
-  padding: 24px 42px 32px;
+  padding: 16px 42px 32px;
 }
 
 .topbar {
-  height: 68px;
-  margin-bottom: 20px;
+  height: 64px;
+  margin: 0 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -170,8 +178,30 @@ body {
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.72), rgba(237, 242, 255, 0.88));
 }
 
+.topbar-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.assessment-title {
+  margin: 0;
+  color: #3157d5;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.assessment-title::after {
+  content: "/";
+  margin-left: 10px;
+  color: #9aa4b5;
+}
+
 .topbar h1 {
-  margin: 2px 0 0;
+  margin: 0;
   font-family: inherit;
   font-size: 1.45rem;
   letter-spacing: -0.03em;
@@ -217,9 +247,9 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 14px;
-  padding: 20px 24px;
-  min-height: 112px;
+  margin-bottom: 10px;
+  padding: 16px 24px;
+  min-height: 104px;
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(91, 124, 250, 0.12);
@@ -283,13 +313,17 @@ body {
   padding: 20px 24px;
 }
 
+.assessment-form {
+  padding-top: 16px;
+}
+
 .form-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid var(--line);
   margin: -4px 0 16px;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
 }
 
 .form-heading h3 {
@@ -521,6 +555,22 @@ body {
 
 .auth-switch a:hover { text-decoration: underline; }
 
+.nav-tab-copy {
+  min-width: 0;
+}
+
+.console-inline-label {
+  margin-left: auto;
+  color: #8795aa;
+  font-size: 0.64rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nav-tab.active .console-inline-label {
+  color: #b8c6ff;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .status-light {
     animation: colorPulse 2.4s ease-in-out infinite;
@@ -638,6 +688,18 @@ body {
     font-size: 1.15rem;
   }
 
+  .topbar-title {
+    gap: 6px;
+  }
+
+  .assessment-title {
+    font-size: 0.62rem;
+  }
+
+  .assessment-title::after {
+    margin-left: 6px;
+  }
+
   .topbar-status > span:nth-child(2) {
     display: none;
   }
@@ -653,5 +715,9 @@ body {
 
   .assessment-form {
     padding: 16px;
+  }
+
+  .console-inline-label {
+    display: none;
   }
 }

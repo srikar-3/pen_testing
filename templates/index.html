@@ -6,6 +6,7 @@
   <meta name="description" content="Authorized dual-perspective security assessment platform">
   <title>Security Assessment Console</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='soc-theme.css') }}">
 </head>
 <body data-active-tab="{% if code_result %}source{% elif website_result %}website{% else %}website{% endif %}">
   <aside class="sidebar">
@@ -16,7 +17,7 @@
 
     <nav class="side-nav" aria-label="Assessment modules" role="tablist">
       <button class="nav-tab active" type="button" role="tab" id="tab-website" aria-controls="website-panel" aria-selected="true" tabindex="0" data-tab="website">
-        <span class="nav-icon">01</span><span><strong>Website Assessment</strong><small>Black-box analysis</small></span>
+        <span class="nav-icon">01</span><span class="nav-tab-copy"><strong>Website Assessment</strong><small>Black-box analysis</small></span><span class="console-inline-label">Security operations console</span>
       </button>
       <button class="nav-tab" type="button" role="tab" id="tab-source" aria-controls="source-panel" aria-selected="false" tabindex="-1" data-tab="source">
         <span class="nav-icon">02</span><span><strong>Source Code Analysis</strong><small>White-box analysis</small></span>
@@ -35,7 +36,7 @@
   <main class="main">
     <header class="topbar">
       <div>
-        <p class="eyebrow">Security operations console</p>
+        <p class="eyebrow">Assessment Console</p>
         <h1>Assessment Dashboard</h1>
       </div>
       <div class="topbar-status"><span class="status-light"></span><span>{{ current_username or 'Local environment' }}</span><form method="post" action="{{ url_for('logout') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="logout-button">Sign out</button></form></div>
@@ -44,6 +45,13 @@
     {% for category, message in get_flashed_messages(with_categories=true) %}
       <div class="flash {{ category }}">{{ message }}</div>
     {% endfor %}
+
+    <section class="stats-grid" aria-label="Security assessment overview">
+      <article class="stat-card cyan"><span>Total scans</span><strong>{{ scans|length }}</strong></article>
+      <article class="stat-card"><span>Hosts assessed</span><strong>{{ scans|sum(attribute='summary.hosts_up') }}</strong></article>
+      <article class="stat-card warning"><span>Open ports</span><strong>{{ scans|sum(attribute='summary.open_ports') }}</strong></article>
+      <article class="stat-card success"><span>Assessment modules</span><strong>3</strong></article>
+    </section>
 
     <section class="tab-panel active" id="website-panel" role="tabpanel" aria-labelledby="tab-website">
       <div class="module-header">

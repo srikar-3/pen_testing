@@ -7,7 +7,7 @@ An authorized security assessment dashboard for public-facing college demonstrat
 - Website assessment: HTTPS, redirects, HSTS, CSP, cookie attributes and mixed-content indicators
 - Source analysis: configurable static pattern matches for secrets and unsafe code patterns
 - Account registration and sign-in with CSRF protection
-- Password hashing, session security and per-IP rate limiting
+- Password hashing, session security and CSRF protection
 - SQLite locally or PostgreSQL through `DATABASE_URL`
 - HTML/PDF network reports for private deployments
 - Health endpoint: `/health`
@@ -43,7 +43,6 @@ Recommended optional variables:
 
 - `ADMIN_USERNAME` and `ADMIN_PASSWORD`: demo administrator login
 - `DATABASE_URL`: managed PostgreSQL connection
-- `RATELIMIT_STORAGE_URI`: Redis-compatible rate-limit storage
 
 Never commit `.env`, database files or generated reports.
 

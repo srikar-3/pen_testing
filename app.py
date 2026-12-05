@@ -5,8 +5,6 @@ import secrets
 
 import requests
 from flask import Flask, flash, redirect, render_template, send_file, url_for, request, session
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import database
@@ -24,13 +22,6 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("RENDER", "") != ""
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
-
-limiter = Limiter(
-    get_remote_address,
-    app=app,
-    default_limits=["60 per hour"],
-    storage_uri=os.environ.get("RATELIMIT_STORAGE_URI"),
-)
 
 
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "demo")
@@ -68,7 +59,6 @@ def protect_application():
 
 
 @app.route("/", methods=["GET", "POST"])
-@limiter.limit("10 per minute")
 def index():
     database.init_db()
     website_result = None
@@ -100,7 +90,6 @@ def index():
 
 
 @app.route("/scan", methods=["POST"])
-@limiter.limit("5 per minute")
 def scan():
     if app.config["DEMO_MODE"]:
         flash("Network scanning is disabled in the public college demonstration. Only authorized private deployments may enable it.", "error")
@@ -172,7 +161,6 @@ def valid_registration(username, password):
 
 
 @app.route("/login", methods=["GET", "POST"])
-@limiter.limit("5 per minute")
 def login():
     if require_authentication():
         return redirect(url_for("index"))
@@ -209,7 +197,6 @@ def login():
 
 
 @app.route("/register", methods=["GET", "POST"])
-@limiter.limit("3 per minute")
 def register():
     if require_authentication():
         return redirect(url_for("index"))
@@ -240,7 +227,6 @@ def register():
 
 
 @app.route("/logout", methods=["POST"])
-@limiter.limit("10 per minute")
 def logout():
     session.clear()
     flash("You have been signed out.", "success")
@@ -260,7 +246,6 @@ def add_security_headers(response):
 
 
 @app.route("/health")
-@limiter.exempt
 def health():
     return {"status": "ok", "service": "Security Assessment Console"}, 200
 
@@ -275,12 +260,6 @@ def not_found(_error):
 def upload_too_large(_error):
     flash("The uploaded archive exceeds the 5 MB limit.", "error")
     return redirect(url_for("index"))
-
-
-@app.errorhandler(429)
-def rate_limited(_error):
-    flash("Too many requests. Please wait before trying again.", "error")
-    return redirect(url_for("login" if not require_authentication() else "index"))
 
 
 if __name__ == "__main__":
